@@ -567,6 +567,38 @@ textarea.text-field {
   font-weight: 750;
 }
 
+.answer-mode-editor {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+
+.answer-mode-editor legend {
+  padding: 0 5px;
+}
+
+.answer-mode-editor label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #3e4d66;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.answer-mode-editor input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--blue);
+}
+
 .choice-edit-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

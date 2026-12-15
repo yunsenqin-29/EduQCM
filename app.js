@@ -164,12 +164,14 @@ function normalizeQuestions(value) {
       normalizedChoices.push({ text: "", correct: false });
     }
 
-    let correctChoiceFound = false;
-    for (const choice of normalizedChoices) {
-      if (choice.correct && correctChoiceFound) {
-        throw new Error(`La question ${index + 1} ne peut avoir qu'une seule bonne réponse.`);
-      }
-      if (choice.correct) correctChoiceFound = true;
+    const correctChoiceCount = normalizedChoices.filter((choice) => choice.correct).length;
+    const answerMode = question.answerMode
+      ?? (correctChoiceCount > 1 ? "all" : "single");
+    if (!["single", "all", "any"].includes(answerMode)) {
+      throw new Error(`La règle de réponse de la question ${index + 1} n'est pas valide.`);
+    }
+    if (answerMode === "single" && correctChoiceCount > 1) {
+      throw new Error(`La question ${index + 1} ne peut avoir qu'une seule bonne réponse.`);
     }
 
     return {
@@ -177,6 +179,7 @@ function normalizeQuestions(value) {
       question: String(question.question ?? ""),
       answer: String(question.answer ?? ""),
       explanation: String(question.explanation ?? ""),
+      answerMode,
       choices: normalizedChoices
     };
   });
@@ -269,9 +272,13 @@ function renderQuiz() {
     .filter(({ choice }) => choice.text.trim() !== "");
   const correctChoices = availableChoices.filter(({ choice }) => choice.correct);
   const distinctChoices = new Set(availableChoices.map(({ choice }) => choice.text.trim().toLowerCase()));
-  const isChoiceQuestion = availableChoices.length === CHOICE_COUNT
-    && distinctChoices.size === CHOICE_COUNT
-    && correctChoices.length === 1;
+  const hasFourDifferentChoices = availableChoices.length === CHOICE_COUNT
+    && distinctChoices.size === CHOICE_COUNT;
+  const hasValidCorrectCount = question.answerMode === "single"
+    ? correctChoices.length === 1
+    : correctChoices.length >= 2;
+  const isChoiceQuestion = hasFourDifferentChoices
+    && hasValidCorrectCount;
   const attempt = app.quizAttempts.get(app.quizIndex);
   const revealed = Boolean(attempt?.revealed);
   const progress = Math.round(((app.quizIndex + 1) / total) * 100);
@@ -285,12 +292,25 @@ function renderQuiz() {
           if (revealed && choice.correct) resultClass = "is-correct";
           else if (revealed && checked && !choice.correct) resultClass = "is-incorrect";
           return `<label class="choice-item ${resultClass}">
-            <input type="radio" name="quiz-choice-${app.quizIndex}" data-choice="${index}" ${checked ? "checked" : ""}>
+            <input type="${question.answerMode === "single" ? "radio" : "checkbox"}" name="quiz-choice-${app.quizIndex}" data-choice="${index}" ${checked ? "checked" : ""}>
             <span>${escapeHtml(choice.text)}</span>
           </label>`;
         }).join("")}
       </fieldset>`
-    : `<p class="practice-hint">Réponds de mémoire, puis affiche la correction.</p>`;
+    : "";
+  const answerHint = isChoiceQuestion
+    ? question.answerMode === "single"
+      ? "Sélectionne la bonne réponse."
+      : question.answerMode === "all"
+        ? "Coche toutes les bonnes réponses."
+        : "Coche au moins une bonne réponse et aucune mauvaise réponse."
+    : hasFourDifferentChoices
+      ? question.answerMode === "single"
+        ? "Sélectionne la bonne réponse dans l’éditeur pour activer la correction."
+        : "Marque au moins deux bonnes réponses dans l’éditeur pour activer la correction."
+      : availableChoices.length > 0
+        ? `Pour activer la correction automatique, renseigne quatre réponses différentes et ${question.answerMode === "single" ? "sélectionne la bonne réponse." : "marque au moins deux bonnes réponses."}`
+      : "Réponds de mémoire, puis affiche la correction.";
   const feedback = revealed ? renderFeedback(question, attempt, isChoiceQuestion) : "";
 
   elements.quizContent.innerHTML = `
@@ -304,9 +324,7 @@ function renderQuiz() {
       </div>
       <h2 class="question-title">${escapeHtml(question.question || "Question sans intitulé")}</h2>
       ${choicesMarkup}
-      ${availableChoices.length > 0 && !isChoiceQuestion
-        ? `<p class="practice-hint">Pour activer la correction automatique, renseigne quatre réponses différentes et sélectionne la bonne réponse.</p>`
-        : ""}
+      <p class="practice-hint">${answerHint}</p>
       ${feedback}
       <div class="quiz-actions">
         <button class="button button-secondary" type="button" data-action="previous" ${app.quizIndex === 0 ? "disabled" : ""}>← Précédente</button>
@@ -392,14 +410,24 @@ function renderEditor() {
         <label class="field-label">Explication après la réponse
           <textarea class="text-field" data-field="explanation" rows="3" placeholder="Explique pourquoi cette réponse est correcte">${escapeHtml(question.explanation)}</textarea>
         </label>
+        <fieldset class="answer-mode-editor">
+          <legend class="choices-editor-title">Règle de réponse</legend>
+          <label><input type="radio" name="answer-mode-${questionIndex}" data-answer-mode="single" ${question.answerMode === "single" ? "checked" : ""}> Une seule bonne réponse</label>
+          <label><input type="radio" name="answer-mode-${questionIndex}" data-answer-mode="all" ${question.answerMode === "all" ? "checked" : ""}> Plusieurs bonnes réponses : toutes doivent être cochées</label>
+          <label><input type="radio" name="answer-mode-${questionIndex}" data-answer-mode="any" ${question.answerMode === "any" ? "checked" : ""}> Plusieurs bonnes réponses : une bonne réponse suffit, sans en cocher de mauvaise</label>
+        </fieldset>
         <div class="choices-editor">
           <p class="choices-editor-title">Quatre réponses possibles</p>
           ${question.choices.map((choice, choiceIndex) => `
             <div class="choice-edit-row">
               <input class="text-field" type="text" data-choice-field="${choiceIndex}" value="${escapeHtml(choice.text)}" placeholder="Texte du choix ${choiceIndex + 1}" aria-label="Texte du choix ${choiceIndex + 1}">
-              <label class="correct-toggle"><input type="radio" name="correct-choice-${questionIndex}" data-correct-choice="${choiceIndex}" aria-label="Choisir la réponse ${choiceIndex + 1} comme bonne réponse" ${choice.correct ? "checked" : ""}> Bonne réponse</label>
+              <label class="correct-toggle"><input type="${question.answerMode === "single" ? "radio" : "checkbox"}" name="correct-choice-${questionIndex}" data-correct-choice="${choiceIndex}" aria-label="Choisir la réponse ${choiceIndex + 1} comme bonne réponse" ${choice.correct ? "checked" : ""}> Bonne réponse</label>
             </div>`).join("")}
-          <p class="editor-hint">Choisis la bonne réponse. Les propositions laissées vides ne s’afficheront pas aux participants.</p>
+          <p class="editor-hint">Les propositions laissées vides ne s’afficheront pas aux participants. ${question.answerMode === "single"
+            ? "Sélectionne la bonne proposition."
+            : question.answerMode === "all"
+              ? "Coche toutes les propositions correctes."
+              : "Coche une ou plusieurs propositions correctes, sans sélectionner de mauvaise réponse."}</p>
         </div>
       </div>
     </article>`).join("");
@@ -418,9 +446,13 @@ document.querySelectorAll(".tab-button").forEach((button) => {
 elements.quizContent.addEventListener("change", (event) => {
   const choiceIndex = Number(event.target.dataset.choice);
   if (event.target.matches("[data-choice]") && Number.isInteger(choiceIndex)) {
-    app.selectedChoices.clear();
+    if (app.questions[app.quizIndex].answerMode === "single") {
+      app.selectedChoices.clear();
+    }
     if (event.target.checked) {
       app.selectedChoices.add(choiceIndex);
+    } else {
+      app.selectedChoices.delete(choiceIndex);
     }
     const checkButton = elements.quizContent.querySelector('[data-action="check"]');
     if (checkButton) {
@@ -460,8 +492,12 @@ elements.quizContent.addEventListener("click", (event) => {
       .map((choice, index) => choice.correct && choice.text.trim() !== "" ? index : -1)
       .filter((index) => index >= 0);
     const selected = [...app.selectedChoices].sort((a, b) => a - b);
-    const correct = expected.length === selected.length
-      && expected.every((index, position) => index === selected[position]);
+    const selectedOnlyCorrect = selected.length > 0
+      && selected.every((index) => expected.includes(index));
+    const correct = question.answerMode === "single"
+      ? expected.length === 1 && selected.length === 1 && selected[0] === expected[0]
+      : selectedOnlyCorrect
+        && (question.answerMode === "any" || selected.length === expected.length);
     app.quizAttempts.set(app.quizIndex, {
       selected,
       revealed: true,
@@ -479,6 +515,8 @@ elements.editorList.addEventListener("input", (event) => {
   const field = event.target.dataset.field;
   if (field && app.questions[questionIndex]) {
     app.questions[questionIndex][field] = event.target.value;
+    app.quizAttempts.delete(questionIndex);
+    if (app.quizIndex === questionIndex) app.selectedChoices.clear();
     saveQuestions();
     return;
   }
@@ -488,21 +526,51 @@ elements.editorList.addEventListener("input", (event) => {
     && Number.isInteger(choiceIndex)
     && app.questions[questionIndex]?.choices[choiceIndex]) {
     app.questions[questionIndex].choices[choiceIndex].text = event.target.value;
+    app.quizAttempts.delete(questionIndex);
+    if (app.quizIndex === questionIndex) app.selectedChoices.clear();
     saveQuestions();
   }
 });
 
 elements.editorList.addEventListener("change", (event) => {
   const card = event.target.closest("[data-question-index]");
-  if (!card || !event.target.hasAttribute("data-correct-choice")) return;
+  if (!card) return;
   const questionIndex = Number(card.dataset.questionIndex);
-  const choiceIndex = Number(event.target.dataset.correctChoice);
-  const choice = app.questions[questionIndex]?.choices[choiceIndex];
-  if (!choice || !event.target.checked) return;
-  app.questions[questionIndex].choices.forEach((option, index) => {
-    option.correct = index === choiceIndex;
-  });
-  saveQuestions();
+  const question = app.questions[questionIndex];
+  if (event.target.hasAttribute("data-answer-mode")) {
+    question.answerMode = event.target.dataset.answerMode;
+    if (question.answerMode === "single") {
+      const firstCorrect = question.choices.findIndex((choice) => choice.correct);
+      question.choices.forEach((choice, index) => {
+        choice.correct = index === firstCorrect;
+      });
+    }
+    app.quizAttempts.delete(questionIndex);
+    if (app.quizIndex === questionIndex) {
+      app.selectedChoices.clear();
+    }
+    saveQuestions();
+    renderEditor();
+    return;
+  }
+
+  if (event.target.hasAttribute("data-correct-choice")) {
+    const choiceIndex = Number(event.target.dataset.correctChoice);
+    const choice = question.choices[choiceIndex];
+    if (!choice || !event.target.checked) return;
+    if (question.answerMode === "single") {
+      question.choices.forEach((option, index) => {
+        option.correct = index === choiceIndex;
+      });
+    } else {
+      choice.correct = true;
+    }
+    app.quizAttempts.delete(questionIndex);
+    if (app.quizIndex === questionIndex) {
+      app.selectedChoices.clear();
+    }
+    saveQuestions();
+  }
 });
 
 elements.editorList.addEventListener("click", (event) => {
@@ -530,6 +598,7 @@ document.querySelector("#add-question-button").addEventListener("click", () => {
     question: "",
     answer: "",
     explanation: "",
+    answerMode: "single",
     choices: Array.from({ length: CHOICE_COUNT }, () => ({ text: "", correct: false }))
   });
   saveQuestions();

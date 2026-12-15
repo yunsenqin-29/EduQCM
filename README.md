@@ -39,7 +39,7 @@ php -S 127.0.0.1:8000
 
 Puis ouvrir <http://127.0.0.1:8000>. Il est également possible d'ouvrir directement `index.html`.
 
-Les questions et explications fournies sont préchargées. Dans **Modifier le QCM**, tu peux les corriger, en ajouter ou en supprimer. Chaque question a quatre emplacements de réponse : renseigne les propositions et sélectionne la bonne réponse. Les champs laissés vides ne s'affichent pas aux participants. Le quiz corrige automatiquement les questions configurées et affiche la réponse et l'explication pour les autres. Les modifications restent dans le stockage local du navigateur ; utilise **Exporter une copie** pour les sauvegarder ou les transférer vers un autre appareil. Cette version autonome est indépendante de la base MySQL de l'application PHP.
+Les questions et explications fournies sont préchargées. Dans **Modifier le QCM**, tu peux les corriger, en ajouter ou en supprimer. Chaque question propose quatre choix et une règle de réponse : une seule bonne réponse, toutes les bonnes réponses à cocher, ou une bonne réponse suffit (sans sélectionner de mauvaise réponse). Les champs laissés vides ne s'affichent pas aux participants. Le quiz corrige automatiquement les questions configurées et affiche la réponse et l'explication pour les autres. Les modifications restent dans le stockage local du navigateur ; utilise **Exporter une copie** pour les sauvegarder ou les transférer vers un autre appareil. Cette version autonome est indépendante de la base MySQL de l'application PHP.
 
 ## Roadmap
 - [x] Possibilité pour les enseignants de gérer l'ensemble des QCM, indépendamment de leur affectation à des élèves.

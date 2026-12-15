@@ -569,7 +569,7 @@ textarea.text-field {
 
 .choice-edit-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
 }
@@ -593,42 +593,10 @@ textarea.text-field {
   accent-color: var(--green);
 }
 
-.remove-choice-button {
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 8px;
-  color: #748198;
-  background: transparent;
-  font-size: 1.2rem;
-}
-
-.remove-choice-button:hover {
-  color: var(--red);
-  background: var(--red-soft);
-}
-
 .editor-hint {
   margin: 4px 0 2px;
   font-size: 0.78rem;
   line-height: 1.5;
-}
-
-.add-choice-button {
-  justify-self: start;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px dashed #cbd5e1;
-  border-radius: 8px;
-  color: #50617b;
-  background: #fff;
-  font-size: 0.78rem;
-  font-weight: 650;
-}
-
-.add-choice-button:hover {
-  border-color: #91a8f3;
-  color: var(--blue-dark);
 }
 
 .editor-footer {
@@ -717,17 +685,11 @@ textarea.text-field {
   }
 
   .choice-edit-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .correct-toggle {
     grid-column: 1;
-    grid-row: 2;
-  }
-
-  .remove-choice-button {
-    grid-column: 2;
-    grid-row: 1 / span 2;
   }
 
   .page-footer {

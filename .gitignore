@@ -1,0 +1,5 @@
+/data/quiz.json
+/data/attempts.sqlite
+/data/attempts.sqlite-shm
+/data/attempts.sqlite-wal
+/data/*.tmp

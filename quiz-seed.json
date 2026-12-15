@@ -1,0 +1,130 @@
+[
+  {
+    "topic": "Kiosque Numérique",
+    "question": "Où et quand peut-on se rendre au Kiosque Numérique fixe sans rendez-vous ?",
+    "answer": "Bureau 6015, du lundi au vendredi, de 9 h à 17 h.",
+    "explanation": "Le Kiosque Numérique fixe accueille les personnes sans rendez-vous au bureau 6015, en semaine, pendant les horaires indiqués.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Demande d'assistance",
+    "question": "Quels sont les 3 moyens pour créer une demande ou signaler un incident ?",
+    "answer": "Portail web : https://777.developpement-durable.gouv.fr\nEmail : 13333@developpement-durable.gouv.fr\nTéléphone : 13333 ou 01.40.81.33.33",
+    "explanation": "Une demande ou un incident peut être signalé par le portail web, par courriel ou par téléphone : trois moyens sont disponibles.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Capture d'écran",
+    "question": "Quel raccourci clavier permet de capturer une partie de l’écran sous Windows 11 ?",
+    "answer": "Maj + Windows + S ou ImprÉcran.",
+    "explanation": "Sous Windows 11, Maj + Windows + S permet de sélectionner une partie de l’écran à capturer. ImprÉcran est l’autre raccourci indiqué.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Wi-Fi des cabinets",
+    "question": "Quel est le nom du réseau Wi-Fi dédié aux cabinets ?",
+    "answer": "wifi-cabinet",
+    "explanation": "Le réseau réservé aux cabinets porte le nom wifi-cabinet.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Messagerie",
+    "question": "Comment accéder à sa messagerie depuis un appareil personnel ?",
+    "answer": "Via le Webmail (double authentification requise).",
+    "explanation": "Depuis un appareil personnel, la messagerie est accessible par le Webmail. La double authentification est requise.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Sauvegarde des données",
+    "question": "Où faut-il sauvegarder ses fichiers pour qu’ils soient automatiquement sauvegardés ?",
+    "answer": "Sur le disque H: (5 Go maximum).",
+    "explanation": "Les fichiers enregistrés sur le disque H: sont sauvegardés automatiquement. L’espace disponible est limité à 5 Go.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Archivage au départ",
+    "question": "Quelles archives sont remises à un agent lors de son départ ?",
+    "answer": "Archive de la boîte mail\nArchive des contacts\nArchive des documents (disque H:\\ et dossier « Documents » du C:).",
+    "explanation": "Lors d’un départ, les archives remises comprennent la boîte mail, les contacts et les documents enregistrés sur le disque H: et dans le dossier « Documents » du C:.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Code RIO",
+    "question": "À quoi sert le code RIO fourni lors de la restitution d’un smartphone ?",
+    "answer": "À transférer son numéro de téléphone vers un nouveau forfait, personnel ou professionnel.",
+    "explanation": "Le code RIO permet de conserver et de transférer son numéro de téléphone vers un nouveau forfait, qu’il soit personnel ou professionnel.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Visioconférence",
+    "question": "Qui contacter pour organiser une visioconférence avec un ministre ?",
+    "answer": "La conciergerie visio : visioconference.psnsm@developpement-durable.gouv.fr (prévenir 24 h à l’avance).",
+    "explanation": "La conciergerie visio est le contact à solliciter. Il faut la prévenir au moins 24 h à l’avance.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Droits d'accès à l'agenda",
+    "question": "Qui a accès aux éléments privés de l’agenda du ministre ?",
+    "answer": "Uniquement le Secrétariat Particulier (SP), OS, les chauffeurs et le chef de cabinet.",
+    "explanation": "Les éléments privés de l’agenda sont réservés aux rôles indiqués : SP, OS, chauffeurs et chef de cabinet.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Impression",
+    "question": "Qui peut avoir une imprimante personnelle dans un cabinet ?",
+    "answer": "Les ministres, chefs de cabinet, directeurs de cabinet et leurs secrétaires (1 imprimante par secrétariat).",
+    "explanation": "Une imprimante personnelle est prévue pour les ministres, les chefs de cabinet, les directeurs de cabinet et leurs secrétaires, à raison d’une par secrétariat.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Déplacement hors Europe",
+    "question": "Que faire pour avoir Internet hors Europe avec son smartphone professionnel ?",
+    "answer": "Demander une eSIM data au soutien numérique au moins 1 semaine avant le départ.",
+    "explanation": "Pour disposer d’Internet avec son smartphone professionnel, il faut demander une eSIM data au soutien numérique au moins une semaine avant le départ.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Perte de matériel",
+    "question": "Que faire en cas de perte ou de vol d’un smartphone professionnel ?",
+    "answer": "Prévenir immédiatement la chefferie de cabinet et le soutien numérique (pour effacement à distance).",
+    "explanation": "En cas de perte ou de vol, il faut prévenir immédiatement la chefferie de cabinet et le soutien numérique afin qu’un effacement à distance puisse être effectué.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Restitution des équipements",
+    "question": "Quel est le délai pour restituer son matériel après un départ ?",
+    "answer": "Le jour du départ au plus tard (sinon procédure de relance et facturation).",
+    "explanation": "Le matériel doit être rendu au plus tard le jour du départ. Un retard entraîne une procédure de relance et peut mener à une facturation.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "Nom de domaine email",
+    "question": "Quel est le nom de domaine par défaut pour les emails des cabinets ?",
+    "answer": "@developpement-durable.gouv.fr",
+    "explanation": "Les emails des cabinets utilisent par défaut le domaine @developpement-durable.gouv.fr.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  },
+  {
+    "topic": "BYOD",
+    "question": "Qu’est-ce que le BYOD ?",
+    "answer": "L’utilisation de son propre matériel pour un usage professionnel.",
+    "explanation": "BYOD désigne l’utilisation de son propre matériel pour effectuer des activités professionnelles.",
+    "answerMode": "single",
+    "choices": [{"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}, {"text": "", "correct": false}]
+  }
+]

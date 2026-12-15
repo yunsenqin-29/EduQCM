@@ -29,17 +29,26 @@ Ce projet est une plateforme de gestion de Questionnaires à Choix Multiples (QC
 - Gestion des comptes des élèves, incluant la création, la modification et la suppression de comptes.
 - Maintien d'une liste d'élèves associés aux cours.
 
-### Application autonome : guide numérique
+### Quiz partagé : guide numérique
 
-Une version autonome du QCM est disponible à la racine du dépôt (`index.html`). Elle s'ouvre dans un navigateur sans installation ni base de données :
+Le quiz partagé utilise PHP et SQLite pour enregistrer les tentatives et le classement. Il faut ouvrir le site via le serveur PHP (et non ouvrir `index.html` directement) :
 
 ```sh
 php -S 127.0.0.1:8000
 ```
 
-Puis ouvrir <http://127.0.0.1:8000>. Il est également possible d'ouvrir directement `index.html`.
+Ouvre ensuite <http://127.0.0.1:8000>. Dans Codespaces, saisis d'abord le mot de passe administrateur de façon masquée dans le terminal, puis démarre le serveur sur une adresse accessible depuis le navigateur :
 
-Les questions et explications fournies sont préchargées. Dans **Modifier le QCM**, tu peux les corriger, en ajouter ou en supprimer. Chaque question propose quatre choix et une règle de réponse : une seule bonne réponse, toutes les bonnes réponses à cocher, ou une bonne réponse suffit (sans sélectionner de mauvaise réponse). Les champs laissés vides ne s'affichent pas aux participants. Le quiz corrige automatiquement les questions configurées et affiche la réponse et l'explication pour les autres. Les modifications restent dans le stockage local du navigateur ; utilise **Exporter une copie** pour les sauvegarder ou les transférer vers un autre appareil. Cette version autonome est indépendante de la base MySQL de l'application PHP.
+```sh
+read -rsp "Mot de passe administrateur : " QCM_ADMIN_PASSWORD; printf '\n'; export QCM_ADMIN_PASSWORD
+php -S 0.0.0.0:8000
+```
+
+Ne mets jamais le mot de passe dans le dépôt, dans un fichier suivi par Git ou dans le code. Pour un Codespace partagé, préfère un secret Codespaces nommé `QCM_ADMIN_PASSWORD` et redémarre le Codespace après l'avoir ajouté. Dans l'onglet **Ports**, rends le port `8000` public pour partager l'URL. Toute personne ayant le lien public pourra participer; l'administration reste protégée par le pseudo autorisé (`ChristopherH` ou `KarlH`, casse respectée) et le mot de passe serveur.
+
+Depuis **Administration**, connecte-toi puis modifie les questions, les quatre choix, les réponses attendues et les explications. Les choix laissés vides ne s'affichent pas. Une question est corrigée automatiquement une fois ses choix et ses bonnes réponses correctement configurés; sinon, le participant affiche la correction sans score automatique. Les trois règles sont disponibles : une seule bonne réponse, toutes les bonnes réponses requises, ou une bonne réponse suffisante sans choix incorrect. Enregistre pour partager les modifications.
+
+Chaque participation obtient un numéro de tentative unique et son classement est conservé dans `data/attempts.sqlite`; le quiz partagé est enregistré dans `data/quiz.json`. Ces données sont ignorées par Git. Une suppression du Codespace ou de ses fichiers efface ces données; pour une utilisation durable, héberge le serveur et son dossier `data/` sur une infrastructure qui conserve les fichiers. Le dépôt étant public, ne publie pas d'informations internes ou confidentielles dans le quiz et vérifie la visibilité du dépôt avant de partager l'application.
 
 ## Roadmap
 - [x] Possibilité pour les enseignants de gérer l'ensemble des QCM, indépendamment de leur affectation à des élèves.

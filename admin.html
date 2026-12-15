@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Administration — Quiz guide numérique</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Retour au quiz">
+      <span class="brand-mark" aria-hidden="true">Q</span>
+      <span>Guide numérique <span class="brand-divider">/</span> Administration</span>
+    </a>
+    <a class="button button-quiet" href="/">Retour au quiz</a>
+    <span class="save-status" id="save-status" role="status" aria-live="polite"></span>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro">
+      <p class="eyebrow">ESPACE ADMINISTRATEUR</p>
+      <h1>Gérer le quiz</h1>
+      <p class="intro-copy">Les modifications enregistrées ici sont partagées avec les participants.</p>
+    </section>
+
+    <section class="view-panel">
+      <div class="quiz-card admin-login-card" id="admin-login">
+        <p class="eyebrow">CONNEXION</p>
+        <h2>Accès réservé</h2>
+        <p class="muted">Seuls les pseudos administrateur autorisés, avec le mot de passe serveur, peuvent modifier le quiz.</p>
+        <p class="form-error" id="admin-login-message" role="alert" hidden></p>
+        <form id="admin-login-form">
+          <label class="field-label">Pseudo administrateur
+            <select class="text-field" name="nickname" required>
+              <option value="ChristopherH">ChristopherH</option>
+              <option value="KarlH">KarlH</option>
+            </select>
+          </label>
+          <label class="field-label">Mot de passe administrateur
+            <input class="text-field" type="password" name="password" autocomplete="current-password" required>
+          </label>
+          <button class="button button-primary" type="submit">Se connecter</button>
+        </form>
+      </div>
+
+      <div class="admin-editor" id="admin-editor" hidden>
+        <div class="editor-heading">
+          <div>
+            <p class="eyebrow">QUIZ PARTAGÉ</p>
+            <h2>Modifier les questions</h2>
+            <p class="muted">Chaque question propose quatre choix. Choisis la règle de réponse et indique la ou les bonnes réponses. Les changements ne sont visibles par les participants qu’après enregistrement.</p>
+          </div>
+          <div class="editor-tools">
+            <button class="button button-quiet" id="export-button" type="button">Exporter une copie</button>
+            <button class="button button-quiet" id="import-button" type="button">Importer une copie</button>
+            <input id="import-file" type="file" accept=".json,application/json" hidden>
+            <button class="button button-primary" id="save-quiz-button" type="button">Enregistrer le quiz</button>
+            <button class="button button-quiet" id="logout-button" type="button">Déconnexion</button>
+          </div>
+        </div>
+        <p class="intro-meta"><span id="question-count"></span><span class="meta-separator">·</span><span>Enregistré sur le serveur Codespaces</span></p>
+        <div class="editor-list" id="editor-list"></div>
+        <div class="editor-footer">
+          <button class="button button-secondary" id="add-question-button" type="button">＋ Ajouter une question</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>Connexion protégée par les pseudos autorisés et un mot de passe configuré sur le serveur.</span>
+    </footer>
+  </main>
+</body>
+</html>

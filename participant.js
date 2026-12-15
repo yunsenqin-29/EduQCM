@@ -1,5 +1,4 @@
 const AVATARS = ["🐼", "🦊", "🐸", "🐧", "🦁", "🐨", "🦄", "🐙", "🐢", "🐝", "🐱", "🐶"];
-const ADMIN_NAMES = ["ChristopherH", "KarlH"];
 
 const state = {
   questions: [],
@@ -57,10 +56,6 @@ function setStatus(message, isError = false) {
 }
 
 function renderIdentity() {
-  const adminShortcut = ADMIN_NAMES.includes(state.nickname)
-    ? `<a class="button button-quiet" id="admin-shortcut" href="admin.html?nickname=${encodeURIComponent(state.nickname)}">Accéder à l’administration</a>`
-    : `<a class="button button-quiet" id="admin-shortcut" href="admin.html" hidden>Accéder à l’administration</a>`;
-
   quizContent.innerHTML = `
     <article class="quiz-card identity-card">
       <p class="eyebrow">AVANT DE COMMENCER</p>
@@ -83,7 +78,6 @@ function renderIdentity() {
         </fieldset>
         <div class="quiz-actions-main">
           <button class="button button-primary" type="submit" ${state.loading ? "disabled" : ""}>Commencer le quiz</button>
-          ${adminShortcut}
         </div>
       </form>
       ${state.loading ? `<p class="practice-hint">Chargement du quiz…</p>` : ""}
@@ -114,27 +108,28 @@ function renderQuestion() {
           const isIncorrect = revealed && selected && !isCorrect;
           return `<label class="choice-item ${isCorrect ? "is-correct" : ""} ${isIncorrect ? "is-incorrect" : ""}">
             <input type="${choiceType}" name="question-${state.questionIndex}" data-choice="${index}" ${selected ? "checked" : ""}>
-            <span>${escapeHtml(text)}</span>
+            <span class="choice-marker" aria-hidden="true">${String.fromCharCode(65 + index)}</span>
+            <span class="choice-copy">${escapeHtml(text)}</span>
           </label>`;
         }).join("")}
       </fieldset>`
     : "";
   const answerHint = question.scorable
     ? question.answerMode === "single"
-      ? "Sélectionne la bonne réponse."
+      ? "Sélectionne la bonne réponse pour obtenir 100 points."
       : question.answerMode === "all"
-        ? "Coche toutes les bonnes réponses."
-        : "Coche au moins une bonne réponse et aucune mauvaise réponse."
+        ? "Chaque bonne réponse cochée rapporte une part des 100 points; une mauvaise réponse donne 0."
+        : "Une bonne réponse suffit pour obtenir 100 points; ne coche aucune mauvaise réponse."
     : availableChoices.length > 0
       ? "La correction automatique n’est pas encore configurée pour cette question."
       : "Réponds de mémoire, puis affiche la correction.";
   const feedback = revealed ? renderFeedback(answered.feedback) : "";
 
   quizContent.innerHTML = `
-    <article class="quiz-card">
+    <article class="quiz-card question-card">
       <div class="quiz-topline">
-        <span>Question ${state.questionIndex + 1} sur ${state.questions.length}</span>
-        <span class="quiz-topic">Tentative #${String(state.attemptId).padStart(6, "0")}</span>
+        <span class="quiz-topic">${escapeHtml(question.topic || "Guide numérique")}</span>
+        <span class="question-step">Question ${state.questionIndex + 1} / ${state.questions.length}<span aria-hidden="true">·</span>Tentative #${String(state.attemptId).padStart(6, "0")}</span>
       </div>
       <div class="progress-track" role="progressbar" aria-label="Progression du quiz" aria-valuenow="${state.questionIndex + 1}" aria-valuemin="1" aria-valuemax="${state.questions.length}">
         <div class="progress-fill" style="width: ${progress}%"></div>
@@ -162,18 +157,20 @@ function renderQuestion() {
 
 function renderFeedback(feedback) {
   const isScorable = feedback.isScorable;
-  const heading = isScorable
-    ? feedback.isCorrect ? "Bonne réponse !" : "À revoir"
-    : "Voici la correction";
-  const resultClass = isScorable
-    ? feedback.isCorrect ? "is-correct" : "is-incorrect"
-    : "";
+  const isPartial = isScorable && !feedback.isCorrect && feedback.pointsAwarded > 0;
+  const heading = !isScorable
+    ? "Voici la correction"
+    : feedback.isCorrect ? "Bonne réponse !" : isPartial ? "Points partiels" : "À revoir";
+  const resultClass = !isScorable
+    ? ""
+    : feedback.isCorrect ? "is-correct" : isPartial ? "is-partial" : "is-incorrect";
   const correctAnswers = (feedback.correctChoices || [])
     .map((choice) => `<li>${escapeHtml(choice)}</li>`)
     .join("");
 
   return `<section class="feedback ${resultClass}" aria-live="polite">
     <h3>${heading}</h3>
+    ${isScorable ? `<p class="feedback-points">${feedback.pointsAwarded} / ${feedback.pointsPossible} points</p>` : ""}
     ${correctAnswers ? `<p class="feedback-label">${feedback.correctChoices.length > 1 ? "Bonnes réponses" : "Bonne réponse"}</p><ul class="correct-answers">${correctAnswers}</ul>` : ""}
     ${feedback.answer ? `<p class="feedback-label">Réponse attendue</p><p class="feedback-copy">${escapeHtml(feedback.answer)}</p>` : ""}
     ${feedback.explanation ? `<p class="feedback-label">Explication</p><p class="feedback-copy">${escapeHtml(feedback.explanation)}</p>` : ""}
@@ -198,10 +195,16 @@ function renderCompletion() {
 }
 
 function scoreDescription(result) {
-  if (result.score.total === 0) {
-    return "Aucune question n’était configurée pour une correction automatique.";
-  }
-  return `${result.score.correct} bonne${result.score.correct === 1 ? "" : "s"} réponse${result.score.correct === 1 ? "" : "s"} sur ${result.score.total} question${result.score.total === 1 ? "" : "s"} corrigée${result.score.total === 1 ? "" : "s"} (${result.score.percentage} %).`;
+  const score = result.score;
+  const pointsText = score.pointsPossible > 0
+    ? `${score.pointsEarned}/${score.pointsPossible} points (${score.percentage} % du maximum)`
+    : "aucune question ne pouvait être notée automatiquement";
+  const correctText = `${score.correct}/${score.totalQuestions} questions entièrement réussies`;
+  const ungradedCount = score.totalQuestions - score.total;
+  const ungradedText = ungradedCount > 0
+    ? ` ${ungradedCount} question${ungradedCount === 1 ? " n’était" : "s n’étaient"} pas configurée${ungradedCount === 1 ? "" : "s"} pour la correction automatique.`
+    : "";
+  return `Score : ${pointsText}. ${correctText}.${ungradedText}`;
 }
 
 function renderSharedResult() {
@@ -258,10 +261,15 @@ function createResultImage(result, nickname, avatar) {
   context.fillText(nickname, 205, 292, 850);
   context.fillStyle = "#315fe8";
   context.font = "700 54px sans-serif";
-  context.fillText(`${result.score.correct} / ${result.score.total}`, 205, 375);
+  context.fillText(`${result.score.pointsEarned} / ${result.score.pointsPossible} points`, 205, 375, 850);
   context.fillStyle = "#64728a";
-  context.font = "28px sans-serif";
-  context.fillText(result.score.percentage === null ? "Non noté" : `${result.score.percentage} % de réussite`, 205, 425);
+  context.font = "26px sans-serif";
+  context.fillText(
+    `${result.score.correct} / ${result.score.totalQuestions} questions entièrement réussies`,
+    205,
+    425,
+    850
+  );
   context.fillText(`Tentative n° ${String(result.attemptNumber).padStart(6, "0")}`, 100, 515);
   context.fillText(new Date().toLocaleDateString("fr-FR"), 920, 515);
   return new Promise((resolve, reject) => {
@@ -302,7 +310,7 @@ function resultShareUrl() {
 async function shareResult() {
   const url = resultShareUrl();
   const result = state.completion || state.sharedResult;
-  const message = `${result.nickname} a obtenu ${result.score.correct}/${result.score.total} au quiz Guide numérique.`;
+  const message = `${result.nickname} a obtenu ${result.score.pointsEarned}/${result.score.pointsPossible} points et ${result.score.correct}/${result.score.totalQuestions} questions entièrement réussies au quiz Guide numérique.`;
   try {
     if (navigator.share) {
       await navigator.share({ title: "Mon score au quiz", text: message, url });
@@ -467,19 +475,6 @@ async function advanceQuestion() {
     render();
   }
 }
-
-quizContent.addEventListener("input", (event) => {
-  if (event.target.name !== "nickname") return;
-  state.nickname = event.target.value;
-  const link = quizContent.querySelector("#admin-shortcut");
-  if (link) {
-    const isAdminName = ADMIN_NAMES.includes(state.nickname.trim());
-    link.hidden = !isAdminName;
-    if (isAdminName) {
-      link.href = `admin.html?nickname=${encodeURIComponent(state.nickname.trim())}`;
-    }
-  }
-});
 
 quizContent.addEventListener("submit", (event) => {
   if (event.target.id !== "participant-form") return;

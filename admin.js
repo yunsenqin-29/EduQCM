@@ -1,9 +1,6 @@
 const CHOICE_COUNT = 4;
-const ADMIN_NAMES = ["ChristopherH", "KarlH"];
-
 const app = {
   questions: [],
-  nickname: "",
   dirty: false,
   error: ""
 };
@@ -127,7 +124,7 @@ function renderEditor() {
       </div>
     </article>`).join("");
   document.querySelector("#question-count").textContent = `${app.questions.length} question${app.questions.length === 1 ? "" : "s"}`;
-  setStatus(app.dirty ? "Modifications non enregistrées" : `Connecté comme ${app.nickname}`);
+  setStatus(app.dirty ? "Modifications non enregistrées" : "Connecté comme administrateur");
 }
 
 function showLoginError(message) {
@@ -137,26 +134,25 @@ function showLoginError(message) {
 
 async function login(form) {
   const formData = new FormData(form);
-  const nickname = String(formData.get("nickname") || "");
-  const password = String(formData.get("password") || "");
+  const nickname = String(formData.get("admin-id") || "");
+  const password = String(formData.get("admin-secret") || "");
   const submitButton = form.querySelector('button[type="submit"]');
+  form.elements.namedItem("admin-id").value = "";
+  form.elements.namedItem("admin-secret").value = "";
   submitButton.disabled = true;
   loginMessage.hidden = true;
   try {
-    const result = await api("admin_login", {
+    await api("admin_login", {
       method: "POST",
       body: { nickname, password }
     });
-    form.elements.password.value = "";
     const data = await api("admin_quiz");
-    app.nickname = result.nickname;
     app.questions = normalizeQuestions(data.questions);
     app.dirty = false;
     loginPanel.hidden = true;
     editorPanel.hidden = false;
     renderEditor();
   } catch (error) {
-    form.elements.password.value = "";
     showLoginError(error.message);
   } finally {
     submitButton.disabled = false;
@@ -196,7 +192,6 @@ async function logout() {
     return;
   }
   app.questions = [];
-  app.nickname = "";
   app.dirty = false;
   editorPanel.hidden = true;
   loginPanel.hidden = false;
@@ -309,8 +304,4 @@ importFile.addEventListener("change", async () => {
   }
 });
 
-const requestedNickname = new URLSearchParams(window.location.search).get("nickname");
-if (ADMIN_NAMES.includes(requestedNickname)) {
-  loginForm.elements.nickname.value = requestedNickname;
-}
 setStatus("Connexion administrateur requise");

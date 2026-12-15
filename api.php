@@ -57,6 +57,12 @@ function database(): PDO
             quiz_snapshot_json TEXT NOT NULL
         )'
     );
+    $columns = array_column($db->query('PRAGMA table_info(attempts)')->fetchAll(), 'name');
+    foreach (['points_earned', 'points_possible'] as $column) {
+        if (!in_array($column, $columns, true)) {
+            $db->exec("ALTER TABLE attempts ADD COLUMN $column INTEGER");
+        }
+    }
     return $db;
 }
 
@@ -230,6 +236,34 @@ function gradeAnswer(array $question, array $selected): bool
         && ($question['answerMode'] === 'any' || count($selected) === count($correct));
 }
 
+function pointsForAnswer(array $question, array $selected): int
+{
+    if (!questionIsScorable($question)) {
+        return 0;
+    }
+
+    $correctIndexes = [];
+    foreach ($question['choices'] as $index => $choice) {
+        if ($choice['correct']) {
+            $correctIndexes[] = $index;
+        }
+    }
+    $correctSelected = count(array_intersect($selected, $correctIndexes));
+    $incorrectSelected = count(array_diff($selected, $correctIndexes));
+    if ($incorrectSelected > 0) {
+        return 0;
+    }
+
+    if ($question['answerMode'] === 'any') {
+        return $correctSelected > 0 ? 100 : 0;
+    }
+    if ($question['answerMode'] === 'single') {
+        return gradeAnswer($question, $selected) ? 100 : 0;
+    }
+
+    return (int)round(100 * $correctSelected / count($correctIndexes));
+}
+
 function selectedIndexes(mixed $value): array
 {
     if (!is_array($value) || count($value) > CHOICE_COUNT) {
@@ -265,15 +299,28 @@ function attemptFor(PDO $db, array $body): array
 
 function publicAttemptResult(array $attempt): array
 {
+    $questions = json_decode($attempt['quiz_snapshot_json'], true, 512, JSON_THROW_ON_ERROR);
+    $correctCount = (int)$attempt['correct_count'];
+    $gradedTotal = (int)$attempt['graded_total'];
+    $pointsEarned = $attempt['points_earned'] === null
+        ? $correctCount * 100
+        : (int)$attempt['points_earned'];
+    $pointsPossible = $attempt['points_possible'] === null
+        ? $gradedTotal * 100
+        : (int)$attempt['points_possible'];
+
     return [
         'attemptNumber' => (int)$attempt['id'],
         'nickname' => $attempt['nickname'],
         'avatar' => $attempt['avatar'],
         'score' => [
-            'correct' => (int)$attempt['correct_count'],
-            'total' => (int)$attempt['graded_total'],
-            'percentage' => (int)$attempt['graded_total'] > 0
-                ? (int)round(100 * (int)$attempt['correct_count'] / (int)$attempt['graded_total'])
+            'correct' => $correctCount,
+            'total' => $gradedTotal,
+            'totalQuestions' => count($questions),
+            'pointsEarned' => $pointsEarned,
+            'pointsPossible' => $pointsPossible,
+            'percentage' => $pointsPossible > 0
+                ? (int)round(100 * $pointsEarned / $pointsPossible)
                 : null
         ],
         'durationSeconds' => (int)$attempt['duration_seconds']
@@ -292,21 +339,26 @@ function finishAttempt(PDO $db, array $attempt): array
 
         $correctCount = 0;
         $gradedTotal = 0;
+        $pointsEarned = 0;
         foreach ($questions as $index => $question) {
             if (!questionIsScorable($question)) {
                 continue;
             }
             $gradedTotal++;
-            if (gradeAnswer($question, $responses[(string)$index] ?? [])) {
+            $selected = $responses[(string)$index] ?? [];
+            $pointsEarned += pointsForAnswer($question, $selected);
+            if (gradeAnswer($question, $selected)) {
                 $correctCount++;
             }
         }
 
         $duration = max(0, time() - (int)$attempt['started_at']);
         $statement = $db->prepare(
-            'UPDATE attempts SET completed_at = ?, correct_count = ?, graded_total = ?, duration_seconds = ? WHERE id = ?'
+            'UPDATE attempts
+             SET completed_at = ?, correct_count = ?, graded_total = ?, points_earned = ?, points_possible = ?, duration_seconds = ?
+             WHERE id = ?'
         );
-        $statement->execute([time(), $correctCount, $gradedTotal, $duration, $attemptId]);
+        $statement->execute([time(), $correctCount, $gradedTotal, $pointsEarned, $gradedTotal * 100, $duration, $attemptId]);
     }
 
     $statement = $db->prepare('SELECT * FROM attempts WHERE id = ?');
@@ -317,7 +369,7 @@ function finishAttempt(PDO $db, array $attempt): array
 
 function requireAdmin(): void
 {
-    if (!in_array($_SESSION['quiz_admin'] ?? null, ADMIN_NAMES, true)) {
+    if (($_SESSION['quiz_admin'] ?? null) !== true) {
         reject(401, 'Connexion administrateur requise.');
     }
 }
@@ -417,6 +469,8 @@ try {
         respond([
             'isScorable' => $scorable,
             'isCorrect' => $scorable ? gradeAnswer($question, $selected) : null,
+            'pointsAwarded' => $scorable ? pointsForAnswer($question, $selected) : null,
+            'pointsPossible' => $scorable ? 100 : null,
             'correctChoices' => array_values(array_map(
                 static fn(array $choice): string => $choice['text'],
                 array_filter(
@@ -459,8 +513,8 @@ try {
             reject(401, 'Pseudo administrateur ou mot de passe incorrect.');
         }
         session_regenerate_id(true);
-        $_SESSION['quiz_admin'] = $nickname;
-        respond(['nickname' => $nickname]);
+        $_SESSION['quiz_admin'] = true;
+        respond(['ok' => true]);
     }
 
     if ($action === 'admin_logout' && $method === 'POST') {
@@ -472,7 +526,7 @@ try {
 
     if ($action === 'admin_quiz' && $method === 'GET') {
         requireAdmin();
-        respond(['questions' => loadQuiz(), 'nickname' => $_SESSION['quiz_admin']]);
+        respond(['questions' => loadQuiz()]);
     }
 
     if ($action === 'save_quiz' && $method === 'POST') {

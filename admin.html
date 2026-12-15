@@ -29,17 +29,14 @@
       <div class="quiz-card admin-login-card" id="admin-login">
         <p class="eyebrow">CONNEXION</p>
         <h2>Accès réservé</h2>
-        <p class="muted">Seuls les pseudos administrateur autorisés, avec le mot de passe serveur, peuvent modifier le quiz.</p>
+        <p class="muted">Seuls les identifiants autorisés avec le mot de passe serveur peuvent modifier le quiz. Les champs sont effacés après l’envoi et l’application ne mémorise pas ces informations.</p>
         <p class="form-error" id="admin-login-message" role="alert" hidden></p>
-        <form id="admin-login-form">
-          <label class="field-label">Pseudo administrateur
-            <select class="text-field" name="nickname" required>
-              <option value="ChristopherH">ChristopherH</option>
-              <option value="KarlH">KarlH</option>
-            </select>
+        <form id="admin-login-form" autocomplete="off">
+          <label class="field-label">Identifiant administrateur
+            <input class="text-field" type="text" name="admin-id" autocomplete="off" autocapitalize="none" spellcheck="false" required>
           </label>
           <label class="field-label">Mot de passe administrateur
-            <input class="text-field" type="password" name="password" autocomplete="current-password" required>
+            <input class="text-field" type="password" name="admin-secret" autocomplete="off" required>
           </label>
           <button class="button button-primary" type="submit">Se connecter</button>
         </form>
@@ -50,7 +47,7 @@
           <div>
             <p class="eyebrow">QUIZ PARTAGÉ</p>
             <h2>Modifier les questions</h2>
-            <p class="muted">Chaque question propose quatre choix. Choisis la règle de réponse et indique la ou les bonnes réponses. Les changements enregistrés s’appliquent aux nouvelles tentatives; les tentatives en cours gardent leur version du quiz.</p>
+            <p class="muted">Chaque question configurée vaut jusqu’à 100 points. Avec « toutes les bonnes réponses », les points sont proportionnels aux bonnes réponses cochées; une mauvaise réponse donne 0 pour la question. Avec « une bonne réponse suffit », une bonne réponse sans mauvaise vaut 100 points. Les changements enregistrés s’appliquent aux nouvelles tentatives; les tentatives en cours gardent leur version du quiz.</p>
           </div>
           <div class="editor-tools">
             <button class="button button-quiet" id="export-button" type="button">Exporter une copie</button>

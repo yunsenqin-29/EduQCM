@@ -16,6 +16,11 @@ const state = {
   loading: true
 };
 
+const STATIC_MODE = document.documentElement.dataset.quizMode === "static";
+const staticSession = {
+  questions: null,
+  attempt: null
+};
 const quizContent = document.querySelector("#quiz-content");
 const questionCount = document.querySelector("#question-count");
 const status = document.querySelector("#save-status");
@@ -30,6 +35,10 @@ function escapeHtml(value) {
 }
 
 async function api(action, { method = "GET", body, query = {} } = {}) {
+  if (STATIC_MODE) {
+    return staticApi(action, { method, body, query });
+  }
+
   const parameters = new URLSearchParams({ action });
   Object.entries(query).forEach(([key, value]) => parameters.set(key, String(value)));
   const response = await fetch(`api.php?${parameters}`, {
@@ -48,6 +57,195 @@ async function api(action, { method = "GET", body, query = {} } = {}) {
     throw new Error(payload.error || "La requête a échoué.");
   }
   return payload;
+}
+
+function staticQuestionIsScorable(question) {
+  const choices = question.choices || [];
+  const texts = choices.map((choice) => String(choice.text || "").trim());
+  const correctCount = choices.filter((choice) => choice.correct).length;
+  const hasFourDistinctFilledChoices = texts.length === 4
+    && texts.every(Boolean)
+    && new Set(texts.map((text) => text.toLocaleLowerCase())).size === 4;
+  const validCorrectCount = question.answerMode === "single"
+    ? correctCount === 1
+    : correctCount >= 2;
+  return hasFourDistinctFilledChoices && validCorrectCount;
+}
+
+async function loadStaticQuestions() {
+  if (staticSession.questions) return staticSession.questions;
+
+  const response = await fetch("quiz.json");
+  if (!response.ok) {
+    throw new Error("Impossible de charger le fichier du quiz.");
+  }
+  const data = await response.json();
+  const questions = Array.isArray(data) ? data : data.questions;
+  if (!Array.isArray(questions) || questions.length === 0) {
+    throw new Error("Le fichier du quiz ne contient aucune question.");
+  }
+
+  staticSession.questions = questions.map((question) => ({
+    ...question,
+    scorable: staticQuestionIsScorable(question)
+  }));
+  return staticSession.questions;
+}
+
+function staticPublicQuestions(questions) {
+  return questions.map((question, index) => ({
+    index,
+    topic: question.topic,
+    question: question.question,
+    answerMode: question.answerMode,
+    choices: question.choices.map((choice) => choice.text),
+    scorable: question.scorable
+  }));
+}
+
+function staticCorrectIndexes(question) {
+  return question.choices
+    .map((choice, index) => choice.correct && choice.text.trim() ? index : -1)
+    .filter((index) => index >= 0);
+}
+
+function staticGradeAnswer(question, selected) {
+  const correct = staticCorrectIndexes(question);
+  if (question.answerMode === "single") {
+    return selected.length === 1 && correct.length === 1 && selected[0] === correct[0];
+  }
+  const onlyCorrectSelected = selected.length > 0
+    && selected.every((index) => correct.includes(index));
+  return onlyCorrectSelected
+    && (question.answerMode === "any" || selected.length === correct.length);
+}
+
+function staticPointsForAnswer(question, selected) {
+  if (!question.scorable) return 0;
+  const correct = staticCorrectIndexes(question);
+  const correctSelected = selected.filter((index) => correct.includes(index)).length;
+  const hasIncorrectSelection = selected.some((index) => !correct.includes(index));
+  if (hasIncorrectSelection) return 0;
+  if (question.answerMode === "any") return correctSelected > 0 ? 100 : 0;
+  if (question.answerMode === "single") return staticGradeAnswer(question, selected) ? 100 : 0;
+  return Math.round(100 * correctSelected / correct.length);
+}
+
+function staticFeedback(question, selected) {
+  const isScorable = question.scorable;
+  const isCorrect = isScorable ? staticGradeAnswer(question, selected) : null;
+  return {
+    isScorable,
+    isCorrect,
+    pointsAwarded: isScorable ? staticPointsForAnswer(question, selected) : null,
+    pointsPossible: isScorable ? 100 : null,
+    correctChoices: question.choices
+      .filter((choice) => choice.correct && choice.text.trim())
+      .map((choice) => choice.text),
+    answer: question.answer,
+    explanation: question.explanation
+  };
+}
+
+async function staticApi(action, { body = {}, query = {} } = {}) {
+  if (action === "quiz") {
+    return { questions: staticPublicQuestions(await loadStaticQuestions()) };
+  }
+  if (action === "start") {
+    const questions = await loadStaticQuestions();
+    const attemptId = Math.floor(100000 + Math.random() * 900000);
+    staticSession.attempt = {
+      attemptId,
+      startedAt: Date.now(),
+      nickname: body.nickname,
+      avatar: body.avatar,
+      responses: new Map()
+    };
+    return { attemptId, attemptToken: "", questions: staticPublicQuestions(questions) };
+  }
+  if (action === "answer") {
+    const attempt = staticSession.attempt;
+    const questionIndex = body.questionIndex;
+    if (!attempt || !Number.isInteger(questionIndex)
+      || questionIndex < 0 || questionIndex >= staticSession.questions.length) {
+      throw new Error("Cette tentative n’est pas valide.");
+    }
+    const question = staticSession.questions[questionIndex];
+    const selectedIndexes = Array.isArray(body.selectedIndexes)
+      ? [...new Set(body.selectedIndexes)]
+      : [];
+    if (selectedIndexes.some((index) => !Number.isInteger(index) || index < 0 || index >= 4)) {
+      throw new Error("La sélection des réponses est invalide.");
+    }
+    attempt.responses.set(questionIndex, selectedIndexes);
+    return staticFeedback(question, selectedIndexes);
+  }
+  if (action === "finish") {
+    const attempt = staticSession.attempt;
+    if (!attempt) throw new Error("Cette tentative n’est pas valide.");
+    const questions = staticSession.questions;
+    const scorableQuestions = questions.filter((question) => question.scorable);
+    let correct = 0;
+    let pointsEarned = 0;
+    questions.forEach((question, index) => {
+      if (!question.scorable) return;
+      const selected = attempt.responses.get(index) || [];
+      pointsEarned += staticPointsForAnswer(question, selected);
+      if (staticGradeAnswer(question, selected)) correct += 1;
+    });
+    const pointsPossible = scorableQuestions.length * 100;
+    return {
+      attemptNumber: attempt.attemptId,
+      nickname: attempt.nickname,
+      avatar: attempt.avatar,
+      score: {
+        correct,
+        total: scorableQuestions.length,
+        totalQuestions: questions.length,
+        pointsEarned,
+        pointsPossible,
+        percentage: pointsPossible > 0
+          ? Math.round(100 * pointsEarned / pointsPossible)
+          : null
+      },
+      durationSeconds: Math.max(0, Math.floor((Date.now() - attempt.startedAt) / 1000))
+    };
+  }
+  if (action === "shared_result") {
+    return decodeStaticResult(query.shared);
+  }
+  throw new Error("Cette action n’est pas disponible dans la version statique.");
+}
+
+function encodeStaticResult(result) {
+  const bytes = new TextEncoder().encode(JSON.stringify(result));
+  let binary = "";
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+function decodeStaticResult(encoded) {
+  if (typeof encoded !== "string" || encoded.length > 2000 || !/^[A-Za-z0-9_-]+$/.test(encoded)) {
+    throw new Error("Le résultat partagé est invalide.");
+  }
+  try {
+    const base64 = encoded.replaceAll("-", "+").replaceAll("_", "/");
+    const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const result = JSON.parse(new TextDecoder().decode(bytes));
+    const score = result.score;
+    if (typeof result.nickname !== "string" || result.nickname.length > 30
+      || !AVATARS.includes(result.avatar)
+      || !score || !Number.isInteger(score.correct) || !Number.isInteger(score.total)
+      || !Number.isInteger(score.totalQuestions) || !Number.isInteger(score.pointsEarned)
+      || !Number.isInteger(score.pointsPossible) || !Number.isInteger(result.attemptNumber)
+      || !Number.isInteger(result.durationSeconds)) {
+      throw new Error("Le résultat partagé est invalide.");
+    }
+    return result;
+  } catch {
+    throw new Error("Le résultat partagé est invalide ou incomplet.");
+  }
 }
 
 function setStatus(message, isError = false) {
@@ -302,6 +500,16 @@ function resultShareUrl() {
   if (state.sharedResult) return window.location.href;
   const url = new URL(window.location.href);
   url.search = "";
+  if (STATIC_MODE) {
+    url.searchParams.set("shared", encodeStaticResult({
+      attemptNumber: state.completion.attemptNumber,
+      nickname: state.nickname,
+      avatar: state.avatar,
+      score: state.completion.score,
+      durationSeconds: state.completion.durationSeconds
+    }));
+    return url.toString();
+  }
   url.searchParams.set("result", state.completion.attemptNumber);
   url.searchParams.set("token", state.attemptToken);
   return url.toString();
@@ -363,12 +571,21 @@ async function loadQuiz() {
   state.loading = true;
   render();
   const parameters = new URLSearchParams(window.location.search);
+  const sharedStaticResult = parameters.get("shared");
   const sharedAttemptId = parameters.get("result");
   const sharedToken = parameters.get("token");
   try {
-    if (sharedAttemptId || sharedToken) {
+    if (STATIC_MODE && sharedStaticResult) {
+      state.sharedResult = await api("shared_result", {
+        query: { shared: sharedStaticResult }
+      });
+      state.questions = [];
+    } else if (sharedAttemptId || sharedToken) {
       if (!sharedAttemptId || !sharedToken) {
         throw new Error("Le lien de partage est incomplet.");
+      }
+      if (STATIC_MODE) {
+        throw new Error("Ce lien appartient à la version avec serveur.");
       }
       state.sharedResult = await api("shared_result", {
         query: { attemptId: sharedAttemptId, attemptToken: sharedToken }
@@ -382,7 +599,7 @@ async function loadQuiz() {
     state.error = "";
     state.sharedResultError = "";
   } catch (error) {
-    if (sharedAttemptId || sharedToken) {
+    if (sharedStaticResult || sharedAttemptId || sharedToken) {
       state.sharedResult = null;
       state.sharedResultError = `Ce lien est invalide ou expiré. ${error.message}`;
     } else {

@@ -157,6 +157,17 @@ h1 {
   color: #a5afbd;
 }
 
+.static-mode-note {
+  margin: 20px 0;
+  padding: 12px 15px;
+  border: 1px solid #f0d291;
+  border-radius: 12px;
+  color: #765813;
+  background: #fff9eb;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
 .tabs {
   display: flex;
   gap: 6px;

@@ -50,6 +50,12 @@ Depuis **Administration**, connecte-toi puis modifie les questions, les quatre c
 
 À la fin, le participant peut télécharger son score en JPEG ou partager un lien vers son résultat. Le lien affiche uniquement cette tentative, pas un classement. Les résultats restent vérifiables tant que le serveur et ses données sont conservés.
 
+### Lien statique de test
+
+Le site statique est publié par GitHub Pages à <https://yunsenqin-29.github.io/EduQCM/> et ne demande pas de serveur PHP maintenu par l’organisateur. Le contenu de `static/quiz.json`, y compris les réponses et explications, est public. Les scores et liens partagés sont calculés dans le navigateur et ne sont pas vérifiés; les modifications faites dans l’administration PHP ne sont pas automatiquement répercutées sur cette version.
+
+Le jeu actuel contient 16 questions, dont 2 configurées avec des choix et une note automatique. Les 14 autres affichent leur correction sans rapporter de points. Après avoir mis à jour le quiz côté PHP, copie le fichier `data/quiz.json` vers `static/quiz.json` puis pousse les changements sur `main` pour redéployer le lien.
+
 Pour ne pas laisser un Codespace ouvert, déploie l'application PHP et son dossier `data/` chez un hébergeur qui conserve les fichiers. Une version entièrement statique et hors ligne ne peut pas garder les bonnes réponses secrètes ni faire corriger les scores par le serveur. Une suppression du Codespace ou de ses fichiers efface les données locales. Le dépôt étant public, ne publie pas d'informations internes ou confidentielles dans le quiz.
 
 ## Roadmap

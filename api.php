@@ -263,51 +263,21 @@ function attemptFor(PDO $db, array $body): array
     return $attempt;
 }
 
-function leaderboard(PDO $db, int $attemptId): array
+function publicAttemptResult(array $attempt): array
 {
-    $rows = $db->query(
-        'SELECT id, nickname, avatar, correct_count, graded_total, duration_seconds, completed_at
-         FROM attempts WHERE completed_at IS NOT NULL'
-    )->fetchAll();
-
-    usort($rows, static function (array $left, array $right): int {
-        $leftPercent = (int)$left['graded_total'] > 0
-            ? (int)$left['correct_count'] / (int)$left['graded_total']
-            : 0;
-        $rightPercent = (int)$right['graded_total'] > 0
-            ? (int)$right['correct_count'] / (int)$right['graded_total']
-            : 0;
-        return ($rightPercent <=> $leftPercent)
-            ?: ((int)$right['correct_count'] <=> (int)$left['correct_count'])
-            ?: ((int)$left['duration_seconds'] <=> (int)$right['duration_seconds'])
-            ?: ((int)$left['id'] <=> (int)$right['id']);
-    });
-
-    $entries = [];
-    $playerEntry = null;
-    $rank = null;
-    foreach ($rows as $index => $row) {
-        $entry = [
-            'attemptNumber' => (int)$row['id'],
-            'nickname' => $row['nickname'],
-            'avatar' => $row['avatar'],
-            'correct' => (int)$row['correct_count'],
-            'total' => (int)$row['graded_total'],
-            'durationSeconds' => (int)$row['duration_seconds'],
-            'percentage' => (int)$row['graded_total'] > 0
-                ? (int)round(100 * (int)$row['correct_count'] / (int)$row['graded_total'])
+    return [
+        'attemptNumber' => (int)$attempt['id'],
+        'nickname' => $attempt['nickname'],
+        'avatar' => $attempt['avatar'],
+        'score' => [
+            'correct' => (int)$attempt['correct_count'],
+            'total' => (int)$attempt['graded_total'],
+            'percentage' => (int)$attempt['graded_total'] > 0
+                ? (int)round(100 * (int)$attempt['correct_count'] / (int)$attempt['graded_total'])
                 : null
-        ];
-        if ((int)$row['id'] === $attemptId) {
-            $rank = $index + 1;
-            $playerEntry = $entry;
-        }
-        if (count($entries) < 20) {
-            $entries[] = ['rank' => $index + 1] + $entry;
-        }
-    }
-
-    return ['rank' => $rank, 'leaderboard' => $entries, 'playerEntry' => $playerEntry];
+        ],
+        'durationSeconds' => (int)$attempt['duration_seconds']
+    ];
 }
 
 function finishAttempt(PDO $db, array $attempt): array
@@ -342,20 +312,7 @@ function finishAttempt(PDO $db, array $attempt): array
     $statement = $db->prepare('SELECT * FROM attempts WHERE id = ?');
     $statement->execute([$attemptId]);
     $completed = $statement->fetch();
-    $ranking = leaderboard($db, $attemptId);
-
-    return [
-        'attemptNumber' => $attemptId,
-        'score' => [
-            'correct' => (int)$completed['correct_count'],
-            'total' => (int)$completed['graded_total'],
-            'percentage' => (int)$completed['graded_total'] > 0
-                ? (int)round(100 * (int)$completed['correct_count'] / (int)$completed['graded_total'])
-                : null
-        ],
-        'durationSeconds' => (int)$completed['duration_seconds'],
-        ...$ranking
-    ];
+    return publicAttemptResult($completed);
 }
 
 function requireAdmin(): void
@@ -476,6 +433,17 @@ try {
         $body = requestBody();
         $attempt = attemptFor($db, $body);
         respond(finishAttempt($db, $attempt));
+    }
+
+    if ($action === 'shared_result' && $method === 'GET') {
+        $attempt = attemptFor($db, [
+            'attemptId' => $_GET['attemptId'] ?? null,
+            'attemptToken' => $_GET['attemptToken'] ?? null
+        ]);
+        if ($attempt['completed_at'] === null) {
+            reject(404, 'Ce résultat n’est pas disponible.');
+        }
+        respond(publicAttemptResult($attempt));
     }
 
     if ($action === 'admin_login' && $method === 'POST') {

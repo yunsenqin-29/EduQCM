@@ -31,7 +31,7 @@ Ce projet est une plateforme de gestion de Questionnaires à Choix Multiples (QC
 
 ### Quiz partagé : guide numérique
 
-Le quiz partagé utilise PHP et SQLite pour enregistrer les tentatives et le classement. Il faut ouvrir le site via le serveur PHP (et non ouvrir `index.html` directement) :
+Le quiz utilise PHP et SQLite pour conserver les modifications de l’administration et calculer les scores individuels côté serveur. Il n’y a pas de classement public. Il faut ouvrir le site via le serveur PHP (et non ouvrir `index.html` directement) :
 
 ```sh
 php -S 127.0.0.1:8000
@@ -46,9 +46,11 @@ php -S 0.0.0.0:8000
 
 Ne mets jamais le mot de passe dans le dépôt, dans un fichier suivi par Git ou dans le code. Pour un Codespace partagé, préfère un secret Codespaces nommé `QCM_ADMIN_PASSWORD` et redémarre le Codespace après l'avoir ajouté. Dans l'onglet **Ports**, rends le port `8000` public pour partager l'URL. Toute personne ayant le lien public pourra participer; l'administration reste protégée par le pseudo autorisé (`ChristopherH` ou `KarlH`, casse respectée) et le mot de passe serveur.
 
-Depuis **Administration**, connecte-toi puis modifie les questions, les quatre choix, les réponses attendues et les explications. Les choix laissés vides ne s'affichent pas. Une question est corrigée automatiquement une fois ses choix et ses bonnes réponses correctement configurés; sinon, le participant affiche la correction sans score automatique. Les trois règles sont disponibles : une seule bonne réponse, toutes les bonnes réponses requises, ou une bonne réponse suffisante sans choix incorrect. Enregistre pour partager les modifications.
+Depuis **Administration**, connecte-toi puis modifie les questions, les quatre choix, les réponses attendues et les explications. Les choix laissés vides ne s'affichent pas. Une question est corrigée automatiquement une fois ses choix et ses bonnes réponses correctement configurés; sinon, le participant affiche la correction sans score automatique. Les trois règles sont disponibles : une seule bonne réponse, toutes les bonnes réponses requises, ou une bonne réponse suffisante sans choix incorrect. Enregistre pour partager les modifications. Les tentatives déjà commencées gardent leur version du quiz; les changements s'appliquent aux nouvelles tentatives.
 
-Chaque participation obtient un numéro de tentative unique et son classement est conservé dans `data/attempts.sqlite`; le quiz partagé est enregistré dans `data/quiz.json`. Ces données sont ignorées par Git. Une suppression du Codespace ou de ses fichiers efface ces données; pour une utilisation durable, héberge le serveur et son dossier `data/` sur une infrastructure qui conserve les fichiers. Le dépôt étant public, ne publie pas d'informations internes ou confidentielles dans le quiz et vérifie la visibilité du dépôt avant de partager l'application.
+À la fin, le participant peut télécharger son score en JPEG ou partager un lien vers son résultat. Le lien affiche uniquement cette tentative, pas un classement. Les résultats restent vérifiables tant que le serveur et ses données sont conservés.
+
+Pour ne pas laisser un Codespace ouvert, déploie l'application PHP et son dossier `data/` chez un hébergeur qui conserve les fichiers. Une version entièrement statique et hors ligne ne peut pas garder les bonnes réponses secrètes ni faire corriger les scores par le serveur. Une suppression du Codespace ou de ses fichiers efface les données locales. Le dépôt étant public, ne publie pas d'informations internes ou confidentielles dans le quiz.
 
 ## Roadmap
 - [x] Possibilité pour les enseignants de gérer l'ensemble des QCM, indépendamment de leur affectation à des élèves.

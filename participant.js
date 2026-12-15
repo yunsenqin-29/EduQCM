@@ -11,6 +11,8 @@ const state = {
   selectedChoices: new Set(),
   answers: new Map(),
   completion: null,
+  sharedResult: null,
+  sharedResultError: "",
   error: "",
   loading: true
 };
@@ -28,8 +30,10 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
-async function api(action, { method = "GET", body } = {}) {
-  const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, {
+async function api(action, { method = "GET", body, query = {} } = {}) {
+  const parameters = new URLSearchParams({ action });
+  Object.entries(query).forEach(([key, value]) => parameters.set(key, String(value)));
+  const response = await fetch(`api.php?${parameters}`, {
     method,
     credentials: "same-origin",
     headers: body ? { "Content-Type": "application/json" } : {},
@@ -61,7 +65,7 @@ function renderIdentity() {
     <article class="quiz-card identity-card">
       <p class="eyebrow">AVANT DE COMMENCER</p>
       <h2 class="question-title">Choisis ton pseudo et ton avatar</h2>
-      <p class="muted">Ton pseudo, ton avatar et ton résultat apparaîtront dans le classement. Tu peux utiliser un prénom ou un pseudo.</p>
+      <p class="muted">Choisis un pseudo ou un prénom et un avatar avant de commencer le quiz.</p>
       ${state.error ? `<p class="form-error" role="alert">${escapeHtml(state.error)}</p>` : ""}
       <form id="participant-form">
         <label class="field-label">Pseudo ou prénom
@@ -149,7 +153,7 @@ function renderQuestion() {
             ? `<button class="button ${question.scorable ? "button-secondary" : "button-primary"}" type="button" data-action="reveal">Afficher la correction</button>`
             : ""}
           ${revealed
-            ? `<button class="button button-primary" type="button" data-action="next">${state.questionIndex === state.questions.length - 1 ? "Voir le classement" : "Question suivante"} →</button>`
+            ? `<button class="button button-primary" type="button" data-action="next">${state.questionIndex === state.questions.length - 1 ? "Voir mon score" : "Question suivante"} →</button>`
             : ""}
         </div>
       </div>
@@ -178,43 +182,142 @@ function renderFeedback(feedback) {
 
 function renderCompletion() {
   const result = state.completion;
-  const scoreCopy = result.score.total > 0
-    ? `${result.score.correct} bonne${result.score.correct === 1 ? "" : "s"} réponse${result.score.correct === 1 ? "" : "s"} sur ${result.score.total} question${result.score.total === 1 ? "" : "s"} corrigée${result.score.total === 1 ? "" : "s"} (${result.score.percentage} %).`
-    : "Aucune question n’était configurée pour une correction automatique.";
-  const leaderboardRows = result.leaderboard.map((entry) => leaderboardRow(entry, result.attemptNumber)).join("");
-  const playerAlreadyListed = result.leaderboard.some((entry) => entry.attemptNumber === result.attemptNumber);
-
   quizContent.innerHTML = `
     <article class="completion-card">
       <div class="completion-mark" aria-hidden="true">🏁</div>
       <p class="eyebrow">QUIZ TERMINÉ</p>
-      <h2>${escapeHtml(state.nickname)}, voici ton résultat</h2>
+      <h2>${escapeHtml(state.nickname)}, voici ton score</h2>
       <p class="attempt-number">Tentative unique n° ${String(result.attemptNumber).padStart(6, "0")}</p>
-      <p>${scoreCopy} Temps : ${formatDuration(result.durationSeconds)}. Classement : <strong>${result.rank}e</strong>.</p>
-      <section class="leaderboard" aria-labelledby="leaderboard-title">
-        <h3 id="leaderboard-title">Classement des tentatives</h3>
-        ${leaderboardRows
-          ? `<ol class="leaderboard-list">${leaderboardRows}</ol>`
-          : `<p class="muted">Pas encore de résultats enregistrés.</p>`}
-        ${!playerAlreadyListed && result.playerEntry
-          ? `<p class="leaderboard-own">Ta tentative est classée ${result.rank}e.</p>`
-          : ""}
-      </section>
-      <button class="button button-primary" type="button" data-action="restart">Recommencer le quiz</button>
+      <p>${scoreDescription(result)} Temps : ${formatDuration(result.durationSeconds)}.</p>
+      <div class="score-actions">
+        <button class="button button-primary" type="button" data-action="download-result">Télécharger mon score en JPEG</button>
+        <button class="button button-secondary" type="button" data-action="share-result">Partager mon score par lien</button>
+      </div>
+      <button class="button button-quiet restart-button" type="button" data-action="restart">Recommencer le quiz</button>
     </article>`;
 }
 
-function leaderboardRow(entry, currentAttempt) {
-  const score = entry.total > 0
-    ? `${entry.correct}/${entry.total} · ${entry.percentage} %`
-    : "Non noté";
-  const currentClass = entry.attemptNumber === currentAttempt ? " is-current" : "";
-  return `<li class="leaderboard-row${currentClass}">
-    <span class="leaderboard-rank">${entry.rank}</span>
-    <span class="leaderboard-avatar" aria-hidden="true">${escapeHtml(entry.avatar)}</span>
-    <span class="leaderboard-name">${escapeHtml(entry.nickname)} <small>n° ${String(entry.attemptNumber).padStart(6, "0")}</small></span>
-    <span class="leaderboard-score">${score}</span>
-  </li>`;
+function scoreDescription(result) {
+  if (result.score.total === 0) {
+    return "Aucune question n’était configurée pour une correction automatique.";
+  }
+  return `${result.score.correct} bonne${result.score.correct === 1 ? "" : "s"} réponse${result.score.correct === 1 ? "" : "s"} sur ${result.score.total} question${result.score.total === 1 ? "" : "s"} corrigée${result.score.total === 1 ? "" : "s"} (${result.score.percentage} %).`;
+}
+
+function renderSharedResult() {
+  const result = state.sharedResult;
+  quizContent.innerHTML = `
+    <article class="completion-card shared-result-card">
+      <div class="completion-mark" aria-hidden="true">${escapeHtml(result.avatar)}</div>
+      <p class="eyebrow">SCORE PARTAGÉ</p>
+      <h2>${escapeHtml(result.nickname)}, voici le résultat partagé</h2>
+      <p class="attempt-number">Tentative unique n° ${String(result.attemptNumber).padStart(6, "0")}</p>
+      <p>${scoreDescription(result)} Temps : ${formatDuration(result.durationSeconds)}.</p>
+      <div class="score-actions">
+        <button class="button button-primary" type="button" data-action="download-result">Télécharger ce score en JPEG</button>
+        <button class="button button-secondary" type="button" data-action="share-result">Partager ce lien</button>
+      </div>
+      <a class="button button-quiet restart-button" href="./">Faire le quiz</a>
+    </article>`;
+}
+
+function renderSharedResultError() {
+  quizContent.innerHTML = `
+    <article class="empty-card">
+      <h2>Résultat indisponible</h2>
+      <p>${escapeHtml(state.sharedResultError)}</p>
+      <a class="button button-primary" href="./">Aller au quiz</a>
+    </article>`;
+}
+
+function createResultImage(result, nickname, avatar) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 630;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error("Impossible de créer l’image sur cet appareil.");
+  }
+
+  context.fillStyle = "#f1f5ff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#ffffff";
+  context.fillRect(54, 54, 1092, 522);
+  context.fillStyle = "#315fe8";
+  context.fillRect(54, 54, 1092, 12);
+  context.fillStyle = "#315fe8";
+  context.font = "700 24px sans-serif";
+  context.fillText("QUIZ • GUIDE NUMÉRIQUE", 100, 133);
+  context.fillStyle = "#17243b";
+  context.font = "700 42px sans-serif";
+  context.fillText("Mon résultat", 100, 205);
+  context.font = "72px sans-serif";
+  context.fillText(avatar, 100, 317);
+  context.fillStyle = "#17243b";
+  context.font = "700 38px sans-serif";
+  context.fillText(nickname, 205, 292, 850);
+  context.fillStyle = "#315fe8";
+  context.font = "700 54px sans-serif";
+  context.fillText(`${result.score.correct} / ${result.score.total}`, 205, 375);
+  context.fillStyle = "#64728a";
+  context.font = "28px sans-serif";
+  context.fillText(result.score.percentage === null ? "Non noté" : `${result.score.percentage} % de réussite`, 205, 425);
+  context.fillText(`Tentative n° ${String(result.attemptNumber).padStart(6, "0")}`, 100, 515);
+  context.fillText(new Date().toLocaleDateString("fr-FR"), 920, 515);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("La création de l’image JPEG a échoué."));
+    }, "image/jpeg", 0.92);
+  });
+}
+
+async function downloadResultImage() {
+  const result = state.completion || state.sharedResult;
+  const nickname = state.completion ? state.nickname : result.nickname;
+  const avatar = state.completion ? state.avatar : result.avatar;
+  try {
+    const blob = await createResultImage(result, nickname, avatar);
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = `score-qcm-${String(result.attemptNumber).padStart(6, "0")}.jpg`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    setStatus("Image JPEG téléchargée");
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
+function resultShareUrl() {
+  if (state.sharedResult) return window.location.href;
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.searchParams.set("result", state.completion.attemptNumber);
+  url.searchParams.set("token", state.attemptToken);
+  return url.toString();
+}
+
+async function shareResult() {
+  const url = resultShareUrl();
+  const result = state.completion || state.sharedResult;
+  const message = `${result.nickname} a obtenu ${result.score.correct}/${result.score.total} au quiz Guide numérique.`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Mon score au quiz", text: message, url });
+      setStatus("Lien partagé");
+    } else if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      setStatus("Lien du résultat copié");
+    } else {
+      window.prompt("Copie ce lien pour partager le résultat :", url);
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      setStatus(`Impossible de partager le lien : ${error.message}`, true);
+    }
+  }
 }
 
 function formatDuration(seconds) {
@@ -224,14 +327,22 @@ function formatDuration(seconds) {
 }
 
 function render() {
-  questionCount.textContent = `${state.questions.length} question${state.questions.length === 1 ? "" : "s"}`;
+  questionCount.textContent = state.sharedResult || state.sharedResultError
+    ? "Résultat partagé"
+    : `${state.questions.length} question${state.questions.length === 1 ? "" : "s"}`;
   if (state.error) {
     setStatus(state.error, true);
+  } else if (state.sharedResultError) {
+    setStatus("Résultat indisponible", true);
   } else {
     setStatus(state.loading ? "Chargement du quiz…" : "Quiz prêt");
   }
 
-  if (!state.attemptId) {
+  if (state.sharedResultError) {
+    renderSharedResultError();
+  } else if (state.sharedResult) {
+    renderSharedResult();
+  } else if (!state.attemptId) {
     renderIdentity();
   } else if (state.completion) {
     renderCompletion();
@@ -243,12 +354,32 @@ function render() {
 async function loadQuiz() {
   state.loading = true;
   render();
+  const parameters = new URLSearchParams(window.location.search);
+  const sharedAttemptId = parameters.get("result");
+  const sharedToken = parameters.get("token");
   try {
-    const data = await api("quiz");
-    state.questions = data.questions;
+    if (sharedAttemptId || sharedToken) {
+      if (!sharedAttemptId || !sharedToken) {
+        throw new Error("Le lien de partage est incomplet.");
+      }
+      state.sharedResult = await api("shared_result", {
+        query: { attemptId: sharedAttemptId, attemptToken: sharedToken }
+      });
+      state.questions = [];
+    } else {
+      const data = await api("quiz");
+      state.questions = data.questions;
+      state.sharedResult = null;
+    }
     state.error = "";
+    state.sharedResultError = "";
   } catch (error) {
-    state.error = `Impossible de charger le quiz : ${error.message}`;
+    if (sharedAttemptId || sharedToken) {
+      state.sharedResult = null;
+      state.sharedResultError = `Ce lien est invalide ou expiré. ${error.message}`;
+    } else {
+      state.error = `Impossible de charger le quiz : ${error.message}`;
+    }
   } finally {
     state.loading = false;
     render();
@@ -376,7 +507,11 @@ quizContent.addEventListener("click", (event) => {
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (!action) return;
 
-  if (action === "check") {
+  if (action === "download-result") {
+    downloadResultImage();
+  } else if (action === "share-result") {
+    shareResult();
+  } else if (action === "check") {
     answerCurrentQuestion(false);
   } else if (action === "reveal") {
     answerCurrentQuestion(true);

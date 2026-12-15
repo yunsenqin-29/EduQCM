@@ -737,84 +737,20 @@ textarea.text-field {
   font-weight: 750;
 }
 
-.leaderboard {
-  max-width: 680px;
-  margin: 26px auto 22px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fbfcff;
-  text-align: left;
-}
-
-.leaderboard h3 {
-  margin-bottom: 15px;
-  font-size: 1rem;
-}
-
-.leaderboard-list {
-  display: grid;
-  gap: 7px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.leaderboard-row {
-  display: grid;
-  grid-template-columns: 30px 34px minmax(0, 1fr) auto;
-  align-items: center;
+.score-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
-  min-height: 48px;
-  padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #fff;
+  margin: 24px auto 14px;
 }
 
-.leaderboard-row.is-current {
-  border-color: #b6c7fa;
-  background: var(--blue-soft);
+.restart-button {
+  margin-top: 8px;
 }
 
-.leaderboard-rank {
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 750;
-  text-align: center;
-}
-
-.leaderboard-avatar {
-  font-size: 1.45rem;
-  text-align: center;
-}
-
-.leaderboard-name {
-  overflow: hidden;
-  font-size: 0.86rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-}
-
-.leaderboard-name small {
-  display: block;
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 450;
-}
-
-.leaderboard-score {
-  color: #3e4d66;
-  font-size: 0.8rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.leaderboard-own {
-  margin: 13px 0 0;
-  color: var(--muted);
-  font-size: 0.82rem;
+.shared-result-card .completion-mark {
+  font-size: 1.8rem;
 }
 
 .admin-login-card {
@@ -937,18 +873,9 @@ textarea.text-field {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .leaderboard {
-    padding: 13px;
-  }
-
-  .leaderboard-row {
-    grid-template-columns: 24px 29px minmax(0, 1fr) auto;
-    gap: 6px;
-    padding: 7px 5px;
-  }
-
-  .leaderboard-score {
-    font-size: 0.72rem;
+  .score-actions {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .choice-edit-row {

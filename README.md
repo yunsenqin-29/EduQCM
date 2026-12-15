@@ -29,6 +29,18 @@ Ce projet est une plateforme de gestion de Questionnaires à Choix Multiples (QC
 - Gestion des comptes des élèves, incluant la création, la modification et la suppression de comptes.
 - Maintien d'une liste d'élèves associés aux cours.
 
+### Application autonome : guide numérique
+
+Une version autonome du QCM est disponible à la racine du dépôt (`index.html`). Elle s'ouvre dans un navigateur sans installation ni base de données :
+
+```sh
+php -S 127.0.0.1:8000
+```
+
+Puis ouvrir <http://127.0.0.1:8000>. Il est également possible d'ouvrir directement `index.html`.
+
+Les questions et explications fournies sont préchargées. Dans **Modifier le QCM**, tu peux les corriger, en ajouter ou en supprimer, ajouter autant de choix de réponse que nécessaire et désigner les bonnes réponses. Sans choix proposés, le mode entraînement affiche la réponse et son explication après réflexion. Les modifications restent dans le stockage local du navigateur ; utilise **Exporter une copie** pour les sauvegarder ou les transférer vers un autre appareil. Cette version autonome est indépendante de la base MySQL de l'application PHP.
+
 ## Roadmap
 - [x] Possibilité pour les enseignants de gérer l'ensemble des QCM, indépendamment de leur affectation à des élèves.
 - [x] Opérations telles que l'ajout, la modification et la suppression de QCM existants.
